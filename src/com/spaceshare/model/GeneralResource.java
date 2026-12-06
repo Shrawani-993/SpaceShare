@@ -1,17 +1,15 @@
 package com.spaceshare.model;
 
-import java.math.BigDecimal;
-
 public class GeneralResource extends Resource {
-    // Creates a resource for a type not represented by a specific subclass.
-    public GeneralResource(int resourceId, String name, String type, int capacity,
-            BigDecimal hourlyRate, String status) {
-        super(resourceId, name, type, capacity, hourlyRate, status);
+    // Creates a resource whose type has no dedicated subclass.
+    public GeneralResource(int id, String name, int capacity,
+            double hourlyRate, String status) {
+        super(id, name, capacity, hourlyRate, status);
     }
 
-    // Calculates the resource price for the requested hours.
+    // Calculates the cost as hourly rate times hours.
     @Override
-    public BigDecimal calculateCost(int durationHours) {
-        return standardCost(durationHours);
+    public double calculateCost(int hours) {
+        return getHourlyRate() * hours;
     }
 }

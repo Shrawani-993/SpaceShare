@@ -10,9 +10,9 @@ import java.util.ArrayList;
 
 public class UserDAO {
     // Saves a new user and returns the ID created by MySQL.
-    public int create(User user) throws SQLException {
+    public int addUser(User user) throws SQLException {
         String sql = "INSERT INTO users (name, email, membership) VALUES (?, ?, ?)";
-        try (Connection connection = DatabaseConnection.getConnection();
+        try (Connection connection = DBConnection.getConnection();
                 PreparedStatement statement = connection.prepareStatement(
                         sql, Statement.RETURN_GENERATED_KEYS)) {
             statement.setString(1, user.getName());
@@ -28,34 +28,53 @@ public class UserDAO {
         }
     }
 
+    // Keeps the original method name working for existing application code.
+    public int create(User user) throws SQLException {
+        return addUser(user);
+    }
+
     // Finds one user by ID or returns null when no user matches.
-    public User findById(int userId) throws SQLException {
+    public User getUserById(int userId) throws SQLException {
         String sql = "SELECT user_id, name, email, membership FROM users WHERE user_id = ?";
-        try (Connection connection = DatabaseConnection.getConnection();
+        try (Connection connection = DBConnection.getConnection();
                 PreparedStatement statement = connection.prepareStatement(sql)) {
             statement.setInt(1, userId);
             try (ResultSet results = statement.executeQuery()) {
                 if (results.next()) {
-                    return new User(results.getInt("user_id"), results.getString("name"),
-                            results.getString("email"), results.getString("membership"));
+                    return mapUser(results);
                 }
             }
         }
         return null;
     }
 
+    // Finds one user by ID or returns null when no user matches.
+    public User findById(int userId) throws SQLException {
+        return getUserById(userId);
+    }
+
     // Returns every registered user in ID order.
-    public ArrayList<User> findAll() throws SQLException {
+    public ArrayList<User> getAllUsers() throws SQLException {
         ArrayList<User> users = new ArrayList<>();
         String sql = "SELECT user_id, name, email, membership FROM users ORDER BY user_id";
-        try (Connection connection = DatabaseConnection.getConnection();
+        try (Connection connection = DBConnection.getConnection();
                 PreparedStatement statement = connection.prepareStatement(sql);
                 ResultSet results = statement.executeQuery()) {
             while (results.next()) {
-                users.add(new User(results.getInt("user_id"), results.getString("name"),
-                        results.getString("email"), results.getString("membership")));
+                users.add(mapUser(results));
             }
         }
         return users;
+    }
+
+    // Keeps the original method name working for existing application code.
+    public ArrayList<User> findAll() throws SQLException {
+        return getAllUsers();
+    }
+
+    // Converts one users table row into a User object.
+    private User mapUser(ResultSet result) throws SQLException {
+        return new User(result.getInt("user_id"), result.getString("name"),
+                result.getString("email"), result.getString("membership"));
     }
 }

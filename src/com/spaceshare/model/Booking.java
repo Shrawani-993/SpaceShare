@@ -1,21 +1,20 @@
 package com.spaceshare.model;
 
-import java.math.BigDecimal;
 import java.time.LocalDate;
 
-public class Booking {
+public class Booking implements Payable {
     private final int bookingId;
     private final int userId;
     private final int resourceId;
     private final LocalDate bookingDate;
     private final int startHour;
     private final int duration;
-    private final BigDecimal totalCost;
+    private final double totalCost;
     private final String status;
 
     // Stores all details for one resource booking.
     public Booking(int bookingId, int userId, int resourceId, LocalDate bookingDate,
-            int startHour, int duration, BigDecimal totalCost, String status) {
+            int startHour, int duration, double totalCost, String status) {
         this.bookingId = bookingId;
         this.userId = userId;
         this.resourceId = resourceId;
@@ -57,7 +56,13 @@ public class Booking {
     }
 
     // Returns the calculated booking price.
-    public BigDecimal getTotalCost() {
+    public double getTotalCost() {
+        return totalCost;
+    }
+
+    // Returns the amount due for this booking.
+    @Override
+    public double getAmount() {
         return totalCost;
     }
 

@@ -5,13 +5,13 @@ import com.spaceshare.dao.ResourceDAO;
 import com.spaceshare.dao.UserDAO;
 import com.spaceshare.exception.InvalidBookingException;
 import com.spaceshare.exception.ResourceUnavailableException;
-import com.spaceshare.exception.SpaceShareException;
 import com.spaceshare.exception.UserNotFoundException;
 import com.spaceshare.model.Booking;
 import com.spaceshare.model.Resource;
 import com.spaceshare.model.User;
-import com.spaceshare.service.BookingMonitor;
+import com.spaceshare.service.BookingExpiryThread;
 import com.spaceshare.service.BookingService;
+import com.spaceshare.service.ReportService;
 import com.spaceshare.service.ReceiptFileService;
 import java.io.IOException;
 import java.nio.file.Path;
@@ -32,6 +32,7 @@ public class SpaceShareApp {
     private final BookingDAO bookingDAO;
     private final BookingService bookingService;
     private final ReceiptFileService receiptFileService;
+    private final ReportService reportService;
 
     // Creates the menu and its application services.
     public SpaceShareApp(Scanner scanner) {
@@ -41,19 +42,20 @@ public class SpaceShareApp {
         bookingDAO = new BookingDAO();
         bookingService = new BookingService(userDAO, resourceDAO, bookingDAO);
         receiptFileService = new ReceiptFileService();
+        reportService = new ReportService(bookingDAO);
     }
 
-    // Starts the menu and always closes the scanner and monitor.
+    // Starts the menu and always stops the expiry thread and closes the scanner.
     public static void main(String[] args) {
         Scanner scanner = new Scanner(System.in);
-        BookingMonitor monitor = new BookingMonitor();
-        monitor.startMonitoring();
+        BookingExpiryThread expiryThread = new BookingExpiryThread();
+        expiryThread.start();
         try {
             new SpaceShareApp(scanner).runMenu();
         } catch (NoSuchElementException exception) {
             System.out.println("Console input ended. Exiting SpaceShare.");
         } finally {
-            monitor.stopMonitoring();
+            expiryThread.stopRunning();
             scanner.close();
             System.out.println("SpaceShare has closed.");
         }
@@ -82,10 +84,16 @@ public class SpaceShareApp {
                     showBookings();
                     break;
                 case 6:
+                    cancelBooking();
+                    break;
+                case 7:
+                    reportService.generateReport();
+                    break;
+                case 8:
                     keepRunning = false;
                     break;
                 default:
-                    System.out.println("Please choose a number from 1 to 6.");
+                    System.out.println("Please choose a number from 1 to 8.");
                     break;
             }
         }
@@ -99,7 +107,9 @@ public class SpaceShareApp {
         System.out.println("3. List available resources");
         System.out.println("4. Book a resource");
         System.out.println("5. View a user's bookings");
-        System.out.println("6. Exit");
+        System.out.println("6. Cancel a booking");
+        System.out.println("7. Write all bookings to report.txt");
+        System.out.println("8. Exit");
     }
 
     // Reads a whole number and asks again when the input is not numeric.
@@ -203,15 +213,13 @@ public class SpaceShareApp {
         int startHour = readInt("Start hour (0-23): ");
         int duration = readInt("Duration in hours: ");
         try {
-            User user = userDAO.findById(userId);
-            HashMap<Integer, Resource> availableResources = resourceDAO.findAvailableById();
-            Resource resource = availableResources.get(resourceId);
-            Booking booking = bookingService.createBooking(
-                    user, resource, date, startHour, duration);
+            Booking booking = bookingService.bookResource(
+                    userId, resourceId, date, startHour, duration);
             Path receipt = receiptFileService.saveReceipt(booking);
             System.out.println("Booking confirmed. Total cost: $" + booking.getTotalCost());
             System.out.println("Receipt saved to " + receipt + ".");
-        } catch (SpaceShareException exception) {
+        } catch (InvalidBookingException | ResourceUnavailableException
+                | UserNotFoundException exception) {
             System.out.println("Booking could not be completed: " + exception.getMessage());
         } catch (SQLException exception) {
             System.out.println("Database error while booking: " + exception.getMessage());
@@ -220,6 +228,20 @@ public class SpaceShareApp {
                     + exception.getMessage());
         } finally {
             System.out.println("Booking attempt finished.");
+        }
+    }
+
+    // Cancels the booking selected by its database ID.
+    private void cancelBooking() {
+        int bookingId = readInt("Booking ID: ");
+        try {
+            if (bookingService.cancelBooking(bookingId)) {
+                System.out.println("Booking cancelled.");
+            } else {
+                System.out.println("No booking was found with that ID.");
+            }
+        } catch (SQLException exception) {
+            System.out.println("Could not cancel booking: " + exception.getMessage());
         }
     }
 

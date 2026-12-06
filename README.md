@@ -15,16 +15,9 @@ Run `database/schema.sql` in MySQL. It creates the `spaceshare` database and
 adds two sample users and three sample resources.
 
 Put the MySQL Connector/J JAR in `lib`. The commands below use a placeholder
-JAR name; replace it with the name of the JAR you have.
-
-Set the connection settings in PowerShell if your local MySQL settings differ
-from the defaults (`root` with an empty password):
-
-```powershell
-$env:SPACESHARE_DB_URL = "jdbc:mysql://localhost:3306/spaceshare?serverTimezone=UTC"
-$env:SPACESHARE_DB_USER = "root"
-$env:SPACESHARE_DB_PASSWORD = "your-password"
-```
+JAR name; replace it with the name of the JAR you have. If your local MySQL
+credentials differ from `root` with an empty password, update the `USER` and
+`PASSWORD` constants in `src/com/spaceshare/dao/DBConnection.java`.
 
 ## Compile and run on Windows
 
@@ -39,16 +32,19 @@ java -cp "out;$mysqlJar" com.spaceshare.main.SpaceShareApp
 ```
 
 The app writes a text receipt for each successful booking to the `receipts`
-folder.
+folder and can write all bookings to `report.txt` from the menu. A daemon
+background thread checks every 30 seconds and marks expired active bookings
+as completed.
 
 ## Core Java concepts demonstrated
 
 - Packages and classes for models, exceptions, database access, services, and the menu
 - Encapsulation with private model fields and public getters
 - An abstract `Resource` class, concrete resource subclasses, and polymorphic pricing
-- The `Billable` interface and overloaded `BookingService.createBooking` methods
+- The `Payable` interface and overloaded `BookingService.createBooking` methods
 - Custom checked exceptions handled with `try`, `catch`, and `finally`
-- A daemon background thread, a `volatile` stop flag, and a synchronized method
+- A daemon booking-expiry thread, a `volatile` stop flag, and synchronized booking
+- `BufferedWriter` file handling to write booking reports
 - `ArrayList` collections for users and bookings, plus a `HashMap` resource index
 - JDBC with `PreparedStatement`, generated keys, and a booking transaction
 - File handling to create a booking receipt
