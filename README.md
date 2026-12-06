@@ -28,7 +28,7 @@ $mysqlJar = "lib\mysql-connector-j-your-version.jar"
 New-Item -ItemType Directory -Force out | Out-Null
 $javaFiles = Get-ChildItem -Recurse src -Filter *.java | ForEach-Object { $_.FullName }
 javac -cp $mysqlJar -d out $javaFiles
-java -cp "out;$mysqlJar" com.spaceshare.main.SpaceShareApp
+java -cp "out;$mysqlJar" com.spaceshare.main.Main
 ```
 
 The app writes a text receipt for each successful booking to the `receipts`
