@@ -1,0 +1,11 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "type": "java",
+            "name": "SpaceShare Main",
+            "request": "launch",
+            "mainClass": "com.spaceshare.main.Main"
+        }
+    ]
+}

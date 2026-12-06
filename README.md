@@ -14,17 +14,21 @@ workspace resources, and booking resources stored in MySQL.
 Run `database/schema.sql` in MySQL. It creates the `spaceshare` database and
 adds two sample users and three sample resources.
 
-Put the MySQL Connector/J JAR in `lib`. The commands below use a placeholder
-JAR name; replace it with the name of the JAR you have. If your local MySQL
-credentials differ from `root` with an empty password, update the `USER` and
-`PASSWORD` constants in `src/com/spaceshare/dao/DBConnection.java`.
+The MySQL Connector/J driver JAR belongs in `lib`. VS Code loads JARs from
+that folder through the workspace settings. If your local MySQL credentials
+differ from `root` with an empty password, update the `USER` and `PASSWORD`
+constants in `src/com/spaceshare/dao/DBConnection.java`.
 
 ## Compile and run on Windows
+
+In VS Code, open **Run and Debug** and select **SpaceShare Main**. The project
+settings use `src` as the source folder and `bin` for compiled classes.
 
 Run these commands from the project root:
 
 ```powershell
-$mysqlJar = "lib\mysql-connector-j-your-version.jar"
+$mysqlJar = (Get-ChildItem lib -Filter "mysql-connector-j-*.jar" |
+    Select-Object -First 1 -ExpandProperty FullName)
 New-Item -ItemType Directory -Force out | Out-Null
 $javaFiles = Get-ChildItem -Recurse src -Filter *.java | ForEach-Object { $_.FullName }
 javac -cp $mysqlJar -d out $javaFiles
